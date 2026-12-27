@@ -2,40 +2,51 @@ name: Build and Release
 
 on:
   push:
-    tags:
-      - 'v*' # Trigger on version tags, e.g. v1.0.0
+    tags: ['v*']
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
+  verify:
+    uses: ./.github/workflows/ci.yml
+
   build:
+    needs: verify
     runs-on: windows-latest
-
+    timeout-minutes: 20
+    env:
+      UV_PROJECT_ENVIRONMENT: ${{ github.workspace }}/../eyesaver-build-env
     steps:
-    - name: Checkout code
-      uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install uv==0.13.8
+      - run: uv sync --locked --no-dev --group build
+      - name: Build Windows executable
+        run: >-
+          uv run --offline --no-sync pyinstaller --noconfirm --onefile --windowed
+          --name EyeSaver --collect-all customtkinter --hidden-import pystray._win32 main.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: eyesaver-windows
+          path: dist/EyeSaver.exe
+          if-no-files-found: error
 
-    - name: Set up Python
-      uses: actions/setup-python@v5
-      with:
-        python-version: '3.12'
-
-    - name: Install uv
-      run: |
-        pip install uv
-
-    - name: Install dependencies
-      run: |
-        uv sync
-
-    - name: Build with PyInstaller
-      run: |
-        uv run pyinstaller --noconfirm --onefile --windowed --name "EyeSaver" --add-data "src;src" --hidden-import "PIL" --hidden-import "pystray" --hidden-import "plyer" --hidden-import "customtkinter" src/main.py
-
-    - name: Create Release
-      uses: softprops/action-gh-release@v2
-      if: startsWith(github.ref, 'refs/tags/')
-      with:
-        files: dist/EyeSaver.exe
-        generate_release_notes: true
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: eyesaver-windows
+      - name: Publish the verified tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" EyeSaver.exe --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
