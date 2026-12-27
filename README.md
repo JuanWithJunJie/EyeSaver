@@ -1,54 +1,73 @@
-# Eye Saver 👁️
+# Eye Saver
 
-![Version](https://img.shields.io/github/v/release/study8677/EyeSaver)
-![License](https://img.shields.io/github/license/study8677/EyeSaver)
-![Python](https://img.shields.io/badge/python-3.12-blue)
+[中文说明](README_CN.md) · [Windows releases](https://github.com/study8677/EyeSaver/releases)
 
-**Eye Saver** is a modern, lightweight Windows desktop application designed to protect your vision by reminding you to take breaks. Built with Python and CustomTkinter.
+Eye Saver reminds you to take a break after 50 minutes of focused work.
+The dashboard shows elapsed time and daily and lifetime reminder counts.
+Pausing freezes progress. The clock starts a new interval after each reminder.
+The suggested break length (5 minutes by default) appears in the reminder.
 
-[中文文档](README_CN.md) | [Download](https://github.com/study8677/EyeSaver/releases)
+## Run
 
-## ✨ Features
+On Windows, download and run `EyeSaver.exe` from Releases. To run from
+source, use Python 3.12 or newer with Tk, a graphical desktop and uv.
+Run these commands from the project root. The example places the environment
+beside the checkout.
 
-- **Smart Reminders**: Automatically reminds you to rest every 50 minutes (customizable).
-- **Modern Dashboard**: Beautiful, dark-mode compatible UI to track your focus sessions.
-- **Statistics**: Track your daily and total rest counts.
-- **Unobtrusive**: Runs in the system tray, minimal resource usage.
-- **Sound Alerts**: Gentle audio cues when it's time to rest.
+```sh
+export UV_PROJECT_ENVIRONMENT="$PWD/../eyesaver-env"
+uv sync --locked --no-dev
+uv run --no-sync python main.py
+```
 
-## 🚀 Installation
+In PowerShell set `$env:UV_PROJECT_ENVIRONMENT = "$PWD\..\eyesaver-env"`
+in place of the export. The source entry point is now `main.py`.
 
-### Option 1: Download Executable (Recommended)
-1. Go to the [Releases](https://github.com/study8677/EyeSaver/releases) page.
-2. Download the latest `EyeSaver.exe`.
-3. Run it directly!
+- Save both durations and the sound switch together. A shorter interval
+  may trigger a reminder on the next update. Use **暂停计时** to pause.
+- On Windows with a working tray, closing the window hides it. Use the
+  tray menu to reopen, pause, resume or quit. **退出** exits from the dashboard.
+- On other desktops or if the tray fails, reminders raise the dashboard
+  and closing it exits. Sound uses the Windows beep or the Tk bell.
+  A missing display or UI backend results in exit code 1.
 
-### Option 2: Run from Source
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/study8677/EyeSaver.git
-   cd EyeSaver
-   ```
-2. Install dependencies using `uv` (or pip):
-   ```bash
-   uv sync
-   ```
-3. Run the application:
-   ```bash
-   uv run src/main.py
-   ```
+## Local profile
 
-## 🛠️ Usage
+One instance per user is recommended. Settings and statistics are saved
+together to `~/.eyesaver/config.json` on a settings change or reminder.
+Daily counts reset on the local calendar day. Counts track reminders sent,
+not confirmed breaks. To migrate, close the app and copy a trusted legacy
+`config.json` to that path before first use. The working directory is ignored.
 
-1. **Start**: Run the application. The dashboard will open.
-2. **Minimize**: Click the 'X' on the dashboard to minimize to the system tray.
-3. **Control**: Right-click the tray icon to Pause/Resume or Open Dashboard.
-4. **Settings**: Customize your work duration and sound preferences in the dashboard.
+The file must be a regular UTF-8 JSON object up to 64 KiB. Missing fields
+use defaults. The optional `stats` object contains nonnegative integer
+`total_rests` and `today_rests` (daily at most total), plus `last_reset_date`
+(empty or YYYY-MM-DD). Durations are integers from 1 to 1440 minutes.
 
-## 🤝 Contributing
+```json
+{"work_duration": 50, "rest_duration": 5, "sound_enabled": true}
+```
 
-Contributions are welcome! Please feel free to submit a Pull Request.
+Invalid or unreadable files leave the session in read-only mode with defaults.
+Repair or move the file and restart. A failed write leaves previous settings
+intact. In-memory counts are retried on the next save.
 
-## 📄 License
+## Offline checks
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+With the external environment variable set as above, install the locked
+tools once using `uv sync --locked --only-group dev`. This environment has
+no GUI dependencies. Use a separate environment for running the application.
+
+```sh
+uv run --offline --no-sync ruff check .
+uv run --offline --no-sync ruff format --check .
+uv run --offline --no-sync mypy
+uv run --offline --no-sync pytest -W error --cov --cov-report=term-missing --cov-report=json
+```
+
+CI checks Python 3.12 and 3.13 on Linux and Windows. It requires at least
+95% line and 95% branch coverage across the application and entry point.
+Tests use temporary files and simulated UI and tray backends. Before releasing,
+check a real Windows session for tray restoration, sound and clean exit.
+
+[MIT license](LICENSE) · [Security reports](SECURITY.md)
