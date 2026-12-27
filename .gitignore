@@ -19,3 +19,15 @@ build/
 
 # Local
 .env
+
+# Personal settings and generated files
+/config.json
+*.spec
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+coverage.json
